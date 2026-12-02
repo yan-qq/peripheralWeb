@@ -77,7 +77,7 @@ export default function Dashboard() {
   const [refreshing, setRefreshing] = useState(false);
   const [lastRefresh, setLastRefresh] = useState(dayjs());
   const [counts, setCounts] = useState<any>({
-    pendingQc: 0, pendingRepair: 0, assembling: 0, locked: 0, warn: 0, pendingDisasm: 0, saleable: 0,
+    pendingQc: 0, pendingRepair: 0, locked: 0, warn: 0, pendingDisasm: 0, saleable: 0,
   });
   const [summary, setSummary] = useState<any>(null);
   const [stockValue, setStockValue] = useState<any>(null);
@@ -98,7 +98,7 @@ export default function Dashboard() {
         const dateCond = { op: 'between', values: [timeText(start), timeText(end)] };
 
         const [
-          qc, repair, saleable, locked, pendingDisasm, assemble, warn,
+          qc, repair, saleable, locked, pendingDisasm, warn,
           sum, stock, flow, cats, purchases, sales,
         ] = await Promise.all([
           pageQuery('/api/device/page', { pageSize: 1, conditions: { status: eq('pending_qc') } }).catch(() => ({ total: 0 })),
@@ -106,7 +106,6 @@ export default function Dashboard() {
           pageQuery('/api/device/page', { pageSize: 1, conditions: { status: eq('saleable') } }).catch(() => ({ total: 0 })),
           pageQuery('/api/device/page', { pageSize: 1, conditions: { lock_status: eq(1) } }).catch(() => ({ total: 0 })),
           pageQuery('/api/device/page', { pageSize: 1, conditions: { status: eq('pending_disasm') } }).catch(() => ({ total: 0 })),
-          pageQuery('/api/assemble/page', { pageSize: 1 }).catch(() => ({ total: 0 })),
           request<any[]>('/api/product/warn_list', {}, { silent: true }).catch(() => []),
           request<any>('/api/report/summary', time, { silent: true }).catch(() => null),
           request<any>('/api/report/stock_value', {}, { silent: true }).catch(() => null),
@@ -124,7 +123,6 @@ export default function Dashboard() {
           saleable: saleable.total || 0,
           locked: locked.total || 0,
           pendingDisasm: pendingDisasm.total || 0,
-          assembling: assemble.total || 0,
           warn: warnRows.length,
         });
         setWarnList(warnRows);
@@ -133,22 +131,29 @@ export default function Dashboard() {
         setFlowStats(Array.isArray(flow) ? flow : []);
         setSalesQty((cats || []).reduce((n: number, r: any) => n + Number(r.qty || 0), 0));
         setPurchaseCount(purchases.total || 0);
+        // 销售未到账优先取后端汇总(全量准确)；本地聚合仅作接口降级 fallback
         const validSales = (sales.list || []).filter((r: any) => r.status !== 'void' && r.ship_status !== 'closed');
-        setPendingSaleAmount(Number(validSales.reduce((sum: number, r: any) => {
+        const localPending = validSales.reduce((sum: number, r: any) => {
           const pending = r.pending_amount != null
             ? Number(r.pending_amount)
             : Number(r.receivable_amount || 0)
               - Number(r.settled_amount ?? r.received_amount ?? 0)
               - Number(r.writeoff_amount || 0);
           return sum + Math.max(0, Number.isFinite(pending) ? pending : 0);
-        }, 0).toFixed(2)));
+        }, 0);
+        const summaryPending = sum?.pending_amount != null ? Number(sum.pending_amount) : null;
+        setPendingSaleAmount(
+          summaryPending != null && Number.isFinite(summaryPending)
+            ? summaryPending
+            : Number(localPending.toFixed(2)),
+        );
 
         const docs = [
-          ...(purchases.list || []).map((r: any) => ({
+          ...(purchases.list || []).filter((r: any) => r.status !== 'void').map((r: any) => ({
             key: `purchase-${r.record_id}`, type: '收购单', color: 'blue', no: r.order_no,
             amount: r.total_amount, time: r.purchase_time, path: `/purchase/detail/${r.record_id}`,
           })),
-          ...(sales.list || []).map((r: any) => ({
+          ...(sales.list || []).filter((r: any) => r.status !== 'void').map((r: any) => ({
             key: `sale-${r.record_id}`, type: '销售单', color: 'green', no: r.order_no,
             amount: r.total_amount, time: r.sale_time, path: `/sales/detail/${r.record_id}`,
           })),
@@ -165,12 +170,11 @@ export default function Dashboard() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
 
   const todos = [
-    { title: '待质检单品', value: counts.pendingQc, color: '#fa8c16', icon: <AuditOutlined />, path: '/inspection/pending', tip: '收购入库待检测品相、功能的商品' },
-    { title: '待维修工单', value: counts.pendingRepair, color: '#ff7a45', icon: <ToolOutlined />, path: '/repair', tip: '客户返修/收回来故障外设维修工单' },
-    { title: '待组装工单', value: counts.assembling, color: '#13c2c2', icon: <BuildOutlined />, path: '/assembly', tip: '客制键盘组装任务，按 BOM 领料生产' },
-    { title: '待出库锁单', value: counts.locked, color: '#faad14', icon: <InboxOutlined />, path: '/sales', tip: '已开销售单、库存锁定等待发货出库' },
-    { title: '配件库存预警', value: counts.warn, color: '#ff4d4f', icon: <WarningOutlined />, path: '/inventory/warning', tip: '配件库存低于安全库存，建议及时补货', risk: true },
-    { title: '待报废/待拆件', value: counts.pendingDisasm, color: '#cf1322', icon: <DeleteOutlined />, path: '/inventory/units', tip: '质检判定待拆件或报废的商品' },
+    { title: '待质检单品', value: counts.pendingQc, unit: '件', color: '#fa8c16', icon: <AuditOutlined />, path: '/inspection/pending', tip: '收购入库待检测品相、功能的商品' },
+    { title: '待维修工单', value: counts.pendingRepair, unit: '单', color: '#ff7a45', icon: <ToolOutlined />, path: '/repair', tip: '待维修/维修中的在库设备（与未结维修工单一一对应）' },
+    { title: '待出库锁单', value: counts.locked, unit: '件', color: '#faad14', icon: <InboxOutlined />, path: '/sales', tip: '已开销售单、库存锁定等待发货出库' },
+    { title: '配件库存预警', value: counts.warn, unit: 'SKU', color: '#ff4d4f', icon: <WarningOutlined />, path: '/inventory/warning', tip: '配件库存低于安全库存，建议及时补货', risk: true },
+    { title: '待报废/待拆件', value: counts.pendingDisasm, unit: '件', color: '#cf1322', icon: <DeleteOutlined />, path: '/inventory/units', tip: '质检判定待拆件或报废的商品' },
   ];
 
   const saleAmount = Number(summary?.sale_amount || 0);
@@ -201,7 +205,6 @@ export default function Dashboard() {
     { label: '良品可售', value: counts.saleable, color: 'green', path: '/inventory/units' },
     { label: '待质检', value: counts.pendingQc, color: 'orange', path: '/inspection/pending' },
     { label: '待维修/维修中', value: counts.pendingRepair, color: 'volcano', path: '/repair' },
-    { label: '组装中', value: counts.assembling, color: 'blue', path: '/assembly' },
     { label: '库存锁定', value: counts.locked, color: 'purple', path: '/sales/reserve' },
     { label: '待报废/待拆件', value: counts.pendingDisasm, color: 'red', path: '/inventory/units' },
   ];
@@ -246,7 +249,7 @@ export default function Dashboard() {
               >
                 <Statistic
                   value={t.value}
-                  suffix="件"
+                  suffix={t.unit}
                   valueStyle={{ color: t.value ? t.color : '#bfbfbf' }}
                 />
                 <div style={{ marginTop: 8 }}><Text type="secondary" style={{ fontSize: 12 }}>点击进入处理 →</Text></div>

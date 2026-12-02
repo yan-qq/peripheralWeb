@@ -1,18 +1,78 @@
 import React from "react";
-import { Button, Progress, Space, Tag, Tooltip } from "antd";
+import {
+  Alert,
+  Button,
+  Form,
+  Input,
+  InputNumber,
+  message,
+  Modal,
+  Progress,
+  Space,
+  Tag,
+  Tooltip,
+  Typography,
+} from "antd";
 import { history } from "umi";
 import PageHeader from "@/components/PageHeader";
 import SearchTable from "@/components/SearchTable";
-import { formatMoney } from "@/utils/request";
+import { formatMoney, request } from "@/utils/request";
 import { loadOptions, OPTIONS } from "@/constants";
 import type { Option } from "@/constants";
 import type { ColumnsType } from "antd/es/table";
 
+const { Text } = Typography;
+
 export default function InventoryParts() {
+  const user = (() => {
+    try {
+      return JSON.parse(localStorage.getItem("peripheral_user") || "{}");
+    } catch {
+      return {};
+    }
+  })();
+  const isAdmin = user?.role === "admin";
   const [categories, setCategories] = React.useState<Option[]>([]);
+  const [version, setVersion] = React.useState(0);
+  const [adjustOpen, setAdjustOpen] = React.useState(false);
+  const [adjustLoading, setAdjustLoading] = React.useState(false);
+  const [adjustItem, setAdjustItem] = React.useState<any>(null);
+  const [adjustForm] = Form.useForm();
   React.useEffect(() => {
     loadOptions.category("part").then(setCategories);
   }, []);
+
+  const openAdjust = (record: any) => {
+    setAdjustItem(record);
+    adjustForm.resetFields();
+    adjustForm.setFieldsValue({ delta_qty: undefined, reason: "" });
+    setAdjustOpen(true);
+  };
+
+  const doAdjust = async (values: any) => {
+    setAdjustLoading(true);
+    try {
+      const res = await request<any>("/api/stock/adjust_part", {
+        product_id: adjustItem?.record_id,
+        delta_qty: values.delta_qty,
+        reason: values.reason,
+        request_id: `${Date.now()}-${Math.random().toString(36).slice(2)}`,
+      });
+      if (res?.idempotent) {
+        message.info(`重复请求已忽略：${res.order_no}（调整后库存 ${res.after_qty}）`);
+      } else {
+        message.success(
+          `已生成盘点单 ${res?.order_no}，库存 ${res?.before_qty} → ${res?.after_qty}`,
+        );
+      }
+      setAdjustOpen(false);
+      setVersion((v) => v + 1);
+    } catch {
+      /* 已提示 */
+    } finally {
+      setAdjustLoading(false);
+    }
+  };
 
   const columns: ColumnsType<any> = [
     {
@@ -129,6 +189,22 @@ export default function InventoryParts() {
           <Tag color="green">正常</Tag>
         ),
     },
+    ...(isAdmin
+      ? ([
+          {
+            title: "操作",
+            key: "action",
+            width: 100,
+            align: "center",
+            fixed: "right",
+            render: (_, r) => (
+              <Button type="link" size="small" onClick={() => openAdjust(r)}>
+                调整
+              </Button>
+            ),
+          },
+        ] as ColumnsType<any>)
+      : []),
   ];
 
   return (
@@ -153,7 +229,59 @@ export default function InventoryParts() {
           },
           { name: "brand_name", label: "品牌" },
         ]}
+        refreshKey={version}
       />
+
+      <Modal
+        title={`库存调整：${adjustItem?.name || ""}`}
+        open={adjustOpen}
+        onCancel={() => setAdjustOpen(false)}
+        onOk={() => adjustForm.submit()}
+        confirmLoading={adjustLoading}
+        destroyOnClose
+        width={480}
+      >
+        <Alert
+          type="info"
+          showIcon
+          style={{ marginBottom: 16 }}
+          message="系统将自动生成已审核的盘点单（PD 单号）完成库存调整"
+          description={
+            <>
+              当前可用库存 <Text strong>{adjustItem?.qty_available ?? 0}</Text>
+              ；正数增加、负数扣减，调整后不能小于 0。整机数据错误不走此入口，请走报废后重新建单品。
+            </>
+          }
+        />
+        <Form form={adjustForm} layout="vertical" onFinish={doAdjust}>
+          <Form.Item
+            name="delta_qty"
+            label="调整数量"
+            rules={[
+              { required: true, message: "请输入调整数量" },
+              {
+                validator: (_, value) =>
+                  value === 0
+                    ? Promise.reject(new Error("调整数量不能为 0"))
+                    : Promise.resolve(),
+              },
+            ]}
+          >
+            <InputNumber
+              style={{ width: "100%" }}
+              precision={0}
+              placeholder="正数增加，负数扣减"
+            />
+          </Form.Item>
+          <Form.Item
+            name="reason"
+            label="调整原因"
+            rules={[{ required: true, message: "请填写调整原因" }]}
+          >
+            <Input.TextArea rows={2} maxLength={200} placeholder="例如：盘点差异更正、破损报废前账务核对" />
+          </Form.Item>
+        </Form>
+      </Modal>
     </div>
   );
 }

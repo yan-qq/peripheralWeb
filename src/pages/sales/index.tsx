@@ -96,6 +96,7 @@ export default function SalesList() {
       dataIndex: 'index',
       width: 60,
       align: 'center',
+      fixed: 'left',
       render: (v, r, i) => i + 1,
     },
     {
@@ -103,6 +104,7 @@ export default function SalesList() {
       dataIndex: "order_no",
       width: 180,
       align: 'center',
+      fixed: 'left',
       render: (v: string, r) => (
         <a onClick={() => history.push(`/sales/detail/${r.record_id}`)}>{v}</a>
       ),

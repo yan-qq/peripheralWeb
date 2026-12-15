@@ -290,7 +290,7 @@ export default function SaleDetail() {
                 <Descriptions.Item label="平台费">
                   {formatMoney(order.platform_fee)}
                 </Descriptions.Item>
-                <Descriptions.Item label="应收">
+                <Descriptions.Item label="平台到账">
                   {formatMoney(order.receivable_amount)}
                 </Descriptions.Item>
                 <Descriptions.Item label="已到账">

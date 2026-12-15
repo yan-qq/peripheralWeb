@@ -103,16 +103,15 @@ export default function SaleEdit() {
       shippingBearer === "buyer" ? Number(shippingFee || 0) : 0;
     const sellerShipping =
       shippingBearer === "seller" ? Number(shippingFee || 0) : 0;
-    const receivable = round2(
-      net + buyerShipping - sellerShipping - Number(platformFee || 0),
-    );
+    // 平台到账口径: 到账 = 买家实付 − 平台费；卖家承担运费不扣减，作为销售费用在报表扣
+    const receivable = round2(net + buyerShipping - Number(platformFee || 0));
     const grossProfit = round2(amount - cost);
     const grossRate = amount > 0 ? round2((grossProfit / amount) * 100) : 0;
-    const contributionProfit = round2(receivable - cost);
+    const contributionProfit = round2(receivable - cost - sellerShipping);
     const contributionRate =
       receivable > 0 ? round2((contributionProfit / receivable) * 100) : 0;
     return {
-      amount, cost, net, receivable,
+      amount, cost, net, receivable, sellerShipping,
       grossProfit, grossRate, contributionProfit, contributionRate,
     };
   }, [items, discount, shippingFee, shippingBearer, platformFee]);
@@ -518,11 +517,20 @@ export default function SaleEdit() {
               valueStyle={{ color: "#ff4d4f" }}
             />
             <Statistic
-              title="应收净额"
+              title="平台预计到账金额"
               value={totals.receivable}
               precision={2}
               prefix="¥"
             />
+            {totals.sellerShipping > 0 && (
+              <Statistic
+                title="卖家运费（销售费用）"
+                value={totals.sellerShipping}
+                precision={2}
+                prefix="¥"
+                valueStyle={{ color: "#d46b08" }}
+              />
+            )}
             <Statistic
               title="成本合计"
               value={totals.cost}

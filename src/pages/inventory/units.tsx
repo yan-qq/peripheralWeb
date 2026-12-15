@@ -1,20 +1,21 @@
 import React, { useState } from "react";
-import { Button, Image, Input, Space, Tag } from "antd";
+import { Button, Image, Input, Space, Tabs, Tag } from "antd";
 import { ScanOutlined } from "@ant-design/icons";
 import { history } from "umi";
 import PageHeader from "@/components/PageHeader";
 import SearchTable from "@/components/SearchTable";
-import StatusTag from "@/components/StatusTag";
 import { formatDate, formatMoney, parseJsonArray } from "@/utils/request";
 import { resolveFileUrl } from "@/utils/upload";
 import { loadOptions, OPTIONS } from "@/constants";
 import type { Option } from "@/constants";
 import type { ColumnsType } from "antd/es/table";
+import StatusTag from "@/components/StatusTag";
 
 export default function InventoryUnits() {
   const [warehouses, setWarehouses] = useState<Option[]>([]);
   const [brands, setBrands] = useState<Option[]>([]);
   const [sn, setSn] = useState("");
+  const [statusTab, setStatusTab] = useState<string>("");
   React.useEffect(() => {
     loadOptions.warehouse().then(setWarehouses);
     loadOptions.brand().then(setBrands);
@@ -192,20 +193,25 @@ export default function InventoryUnits() {
           追溯
         </Button>
       </div>
+      <Tabs
+        activeKey={statusTab}
+        onChange={(k) => setStatusTab(k)}
+        items={[
+          { key: "", label: "全部" },
+          ...OPTIONS.deviceStatus.map((o) => ({ key: String(o.value), label: o.label })),
+        ]}
+        style={{ marginBottom: 8 }}
+      />
       <SearchTable
         api="/api/device/page"
         columns={visibleColumns}
         title="整机单品库存"
+        fixedConditions={statusTab ? { status: { op: "eq", values: [statusTab] } } : undefined}
+        refreshKey={statusTab}
         fields={[
           { name: "serial_no", label: "序列号" },
           { name: "product_name", label: "商品名称" },
           { name: "brand_name", label: "品牌", type: "select", options: brands },
-          {
-            name: "status",
-            label: "状态",
-            type: "select",
-            options: OPTIONS.deviceStatus,
-          },
           {
             name: "warehouse_id",
             label: "仓位",

@@ -183,15 +183,18 @@ export default function Dashboard() {
   const grossProfit = Number(summary?.gross_profit || 0);
   const netProfit = Number(summary?.net_profit ?? grossProfit);
   const nonrefundableFees = Number(summary?.nonrefundable_fees || 0);
+  const grossRate = summary?.gross_rate != null && Number.isFinite(Number(summary.gross_rate))
+    ? Number(summary.gross_rate) : null;
   const metrics: Metric[] = [
     { title: '收购金额', value: summary?.purchase_amount ?? 0, prefix: '¥', color: '#1677ff', tip: '筛选周期内已审核收购单商品金额合计' },
-    { title: '销售已到账', value: receivedAmount, prefix: '¥', color: '#52c41a', tip: `筛选周期内销售单实际到账金额；销售总额 ${formatMoney(saleAmount)}` },
-    { title: '销售未到账', value: unreceivedAmount, prefix: '¥', color: '#faad14', tip: '卖方应收未回款余额（receivable_amount − settled_amount − writeoff_amount）合计；不含卖家承担运费与平台费，坏账核销单独列示不隐藏应收' },
+    { title: '销售已到账', value: receivedAmount, prefix: '¥', color: '#52c41a', tip: `已完成平台结算、资金实际回款，参与毛利与净利润计算；销售总额 ${formatMoney(saleAmount)}` },
+    { title: '销售未到账', value: unreceivedAmount, prefix: '¥', color: '#faad14', tip: '应收资金指标：签收后平台尚未结算的余额，只统计应收，不确认收入、不结转成本、不影响当期利润' },
+    { title: '在途订单', value: summary?.in_transit_amount ?? 0, prefix: '¥', color: '#13c2c2', tip: `已发货未签收 ${summary?.in_transit_count ?? 0} 单，仅作应收资金展示，不确认收入与毛利` },
     ...(isAdmin ? [
-      { title: '毛利额', value: grossProfit, prefix: '¥', color: '#fa8c16', tip: '统计毛利 = 销售净收入 − 销售净成本 − 交易成功后不可退回的平台费与卖家承担运费' },
-      { title: '净利润', value: netProfit, prefix: '¥', color: '#389e0d', tip: '统计毛利 − 维修耗材 − 报废损失；退款仅对冲收入，退货成本已同步回冲' },
-      { title: '毛利率', value: saleAmount > 0 ? (summary?.gross_rate ?? 0) : '--', suffix: saleAmount > 0 ? '%' : undefined, precision: saleAmount > 0 ? 2 : undefined, color: '#722ed1', tip: saleAmount > 0 ? '毛利额 ÷ 销售金额' : '暂无销售数据，无法计算毛利率' },
-      { title: '费用损失（平台 / 运费）', value: nonrefundableFees, prefix: '¥', color: '#d46b08', tip: '本期交易成功后退款不可退回的平台服务费与卖家承担运费合计；未确认收货直接退款不计入' },
+      { title: '毛利额', value: grossProfit, prefix: '¥', color: grossProfit < 0 ? '#ff4d4f' : '#fa8c16', tip: '仅已到账订单确认毛利：确认收入（到账净额+还原平台费）− 退款 − 按到账比例结转的净成本与费用（平台费+卖家运费）；为负表示本单亏损，属正常业务结果' },
+      { title: '净利润', value: netProfit, prefix: '¥', color: netProfit < 0 ? '#ff4d4f' : '#389e0d', tip: '仅已到账口径的统计毛利 − 维修耗材 − 报废损失；未到账与在途订单不参与；可为负' },
+      { title: '毛利率', value: grossRate ?? '--', suffix: grossRate != null ? '%' : undefined, precision: 2, color: '#722ed1', tip: grossRate != null ? '毛利额 ÷ 已到账收入；可为负' : '暂无已到账收入，无法计算毛利率' },
+      { title: '费用损失（平台费 / 运费）', value: nonrefundableFees, prefix: '¥', color: '#d46b08', tip: '跟随订单回款，按到账比例结转的平台费与卖家承担运费；收入侧同时还原平台费，不重复扣减，未到账部分不计' },
       { title: '维修耗材', value: summary?.repair_material_cost ?? 0, prefix: '¥', color: '#eb2f96', tip: '筛选周期内维修、组装工单消耗配件的成本总和' },
       { title: '报废损失', value: summary?.scrap_loss ?? 0, prefix: '¥', color: '#ff4d4f', tip: '筛选周期内质检判定报废、损坏商品成本' },
       { title: '冲红退货金额', value: summary?.refund_amount ?? 0, prefix: '¥', color: '#fa541c', tip: '筛选周期内售后退款金额，仅用于冲减销售净收入，不直接扣减利润' },
@@ -237,30 +240,29 @@ export default function Dashboard() {
       />
 
       <Spin spinning={refreshing}>
-        <Row gutter={[16, 16]}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 16 }}>
           {todos.map((t) => (
-            <Col xs={24} sm={12} md={8} lg={4} key={t.title}>
-              <Card
-                hoverable
-                title={<Space><span style={{ color: t.value ? t.color : '#bfbfbf' }}>{t.icon}</span>{t.title}</Space>}
-                extra={<TipIcon tip={t.tip} />}
-                onClick={() => history.push(t.path)}
-                style={t.risk ? { borderColor: '#ff7875', background: '#fff7f6' } : undefined}
-              >
-                <Statistic
-                  value={t.value}
-                  suffix={t.unit}
-                  valueStyle={{ color: t.value ? t.color : '#bfbfbf' }}
-                />
-                <div style={{ marginTop: 8 }}><Text type="secondary" style={{ fontSize: 12 }}>点击进入处理 →</Text></div>
-              </Card>
-            </Col>
+            <Card
+              key={t.title}
+              hoverable
+              title={<Space><span style={{ color: t.value ? t.color : '#bfbfbf' }}>{t.icon}</span>{t.title}</Space>}
+              extra={<TipIcon tip={t.tip} />}
+              onClick={() => history.push(t.path)}
+              style={t.risk ? { borderColor: '#ff7875', background: '#fff7f6' } : undefined}
+            >
+              <Statistic
+                value={t.value}
+                suffix={t.unit}
+                valueStyle={{ color: t.value ? t.color : '#bfbfbf' }}
+              />
+              <div style={{ marginTop: 8 }}><Text type="secondary" style={{ fontSize: 12 }}>点击进入处理 →</Text></div>
+            </Card>
           ))}
-        </Row>
+        </div>
 
         <Row gutter={[16, 16]} style={{ marginTop: 16 }}>
           <Col xs={24} lg={16}>
-            <Card title={`核心指标（${rangeOptions.find((o) => o.value === rangeKey)?.label || ''}）`} extra={<Tag color="blue">按单据审核/出库时间统计</Tag>}>
+            <Card title={`核心指标（${rangeOptions.find((o) => o.value === rangeKey)?.label || ''}）`} extra={<Tag color="blue">仅已到账确认毛利</Tag>}>
               <Row gutter={[16, 16]}>
                 {metrics.map((m) => (
                   <Col xs={12} md={8} key={m.title}>

@@ -1,10 +1,24 @@
 # 经营报表 API 文档
 
-> 更新时间：2026-11-19 11:45:00
-> 文档版本：v1.0
+> 更新时间：2026-12-06
+> 文档版本：v1.2
 > 负责人：开发团队
 
 ## 更新记录
+
+### v1.2 (2026-12-06)
+
+- [调整] 利润指标统一为**仅回款确认毛利**：只统计已实际到账销售订单；销售未到账、在途订单仅作应收资金展示
+- [移除] `/summary` 的 `profit_basis` 参数；前端看板与经营汇总页不再提供口径切换按钮
+- [修正] `nonrefundable_fees` 纳入平台费：收入按客户支付口径还原平台费，费用同时扣平台费与卖家运费，一增一减不重复
+- [明确] 费用跟随订单回款按比例计入；库存数量与库存价值不受利润规则影响
+
+### v1.1 (2026-12-06)
+
+- [新增] `/summary` 支持 `profit_basis`（`fulfillment` 履约确认 / `cash` 回款，默认前者），前端看板与经营汇总页提供口径切换
+- [新增] `pending_amount` 作为应收资金指标与利润解耦；新增 `fulfilled_amount`/`in_transit_amount`/`in_transit_count`
+- [修正] 应收已扣平台费，费用只统计卖家承担运费，不再重复扣减
+- [明确] 毛利/净利/毛利率可为负，属正常业务结果，前端不做截断
 
 ### v1.0 (2026-11-19)
 
@@ -14,7 +28,7 @@
 
 | 接口名称 | 请求方法 | 接口路径 | 认证方式 | 说明 |
 | --- | --- | --- | --- | --- |
-| 经营汇总 | POST | `/api/report/summary` | Token + 管理员 | 收购/销售/毛利/损失汇总 |
+| 经营汇总 | POST | `/api/report/summary` | Token + 管理员 | 已到账销售毛利/净利，未到账与在途仅作应收资金展示 |
 | 单品利润 | POST | `/api/report/device_profit` | Token + 管理员 | 逐台销售毛利 |
 | 库存价值 | POST | `/api/report/stock_value` | Token + 管理员 | 当前库存快照 |
 | 渠道统计 | POST | `/api/report/channel_stat` | Token + 管理员 | 按渠道聚合 |
@@ -33,12 +47,25 @@
 {"start_time":"2026-11-01T00:00:00+08:00","end_time":"2026-11-30T23:59:59+08:00"}
 ```
 
-`FlowStatReq` 另含 `granularity` string（`day`/`month`，空或非二者按 `day`）。`/stock_value` 无请求体。
+`FlowStatReq` 另含 `granularity` string（`day`/`month`，空或非二者按 `day`）。`/stock_value` 无请求体。`/summary` 与其它接口一致，仅接收 `TimeRangeReq`，没有利润口径参数。
 
 ## 1. 经营汇总 `/summary`
 
-- **data 字段**：`purchase_amount`（已审收购额）、`sale_amount`（非 void 销售额，含锁定未出库）、`received_amount`（实收）、`refund_amount`（退款）、`gross_profit`/`gross_rate`（毛利/率）、`repair_material_cost`（已结维修材料费）、`assemble_labor_cost`（组装人工）、`scrap_loss`（报废损失）、`order_count`（销售单数）。
-- **统计口径**：各单据按自身时间字段（purchase_time/sale_time/return_time/created_at/assemble_time/scrap_time）落入 `[start,end]`；`gross_rate=gross_profit/sale_amount×100`（sale_amount>0 时）。
+- **利润规则（统一）**：**仅回款确认毛利**。利润、毛利、毛利率、净利润只统计已完成平台结算、资金实际回款的销售订单；销售未到账与在途订单只统计应收金额，不确认收入、不结转成本、不影响当期利润。
+- **data 字段**：
+  - 已到账、参与利润计算：`received_amount`（实际到账净额）、`refund_amount`（已到账订单退款）、`sale_cost`/`returned_cost`（按到账比例结转的净成本）、`nonrefundable_fees`（按到账比例结转的平台费与卖家运费）、`net_income`（到账净额+还原平台费−退款）、`net_cost`、`gross_profit`、`gross_rate`、`order_count`、`net_profit`
+  - 应收资金、不参与利润：`pending_amount`（销售未到账）、`fulfilled_amount`（已签收应收）、`in_transit_amount`/`in_transit_count`（在途订单）
+  - 规模与成本损失：`purchase_amount`、`sale_amount`、`repair_material_cost`、`assemble_labor_cost`、`scrap_loss`
+- **确认时点**：发货未签收计入在途；已签收未打款计入销售未到账，均不确认收入与毛利；平台打款到账（含部分到账）后，按到账金额确认收入，成本与费用按 `settled_amount/(settled_amount+pending_amount)` 比例结转，后续到账继续按比例确认，不重复产生利润。
+- **公式**：
+  - `ratio=settled_amount/(settled_amount+pending_amount)`
+  - `income=Σ(settled_amount+platform_fee×ratio)`（客户支付口径，还原应收已扣平台费）
+  - `sale_cost=Σ(total_cost×ratio)`，`nonrefundable_fees=Σ((platform_fee+卖家运费)×ratio)`
+  - `gross_profit=income−refund_amount−(sale_cost−returned_cost)−nonrefundable_fees`
+  - `gross_rate=gross_profit/income×100`（income>0 时），`net_profit=gross_profit−repair_material_cost−scrap_loss`
+  - 平台费在收入中还原、在费用中扣除，一增一减，不重复扣减（与销售单 `order_contribution_profit` 一致）
+- **负数语义**：毛利、净利、毛利率为负是正常业务结果，前端原样展示，不截断为 0。
+- **库存不受影响**：发货照常扣减库存，`stock_value` 的数量与金额不随利润规则变化。
 
 ## 2. 单品利润 `/device_profit`
 
@@ -63,7 +90,7 @@
 ## 响应示例
 
 ```json
-{"status":200,"code":0,"message":"","data":{"purchase_amount":270,"sale_amount":399,"gross_profit":249,"gross_rate":62.4,"order_count":1},"errors":[]}
+{"status":200,"code":0,"message":"","data":{"purchase_amount":3270.6,"sale_amount":500,"received_amount":496.6,"pending_amount":0,"fulfilled_amount":496.6,"in_transit_amount":0,"in_transit_count":0,"refund_amount":496.6,"sale_cost":348.6,"returned_cost":348.6,"net_income":3.4,"net_cost":0,"nonrefundable_fees":9,"gross_profit":-5.6,"gross_rate":-1.12,"repair_material_cost":0,"assemble_labor_cost":0,"scrap_loss":0,"net_profit":-5.6,"order_count":1},"errors":[]}
 ```
 
 ## 错误响应
@@ -84,6 +111,7 @@ per_assemble_order / per_scrap_order / per_device / per_product
 
 ## 注意事项
 
-1. 销售类报表排除 `status=void` 单据；收购类仅统计 `audited`；退款无状态过滤。
-2. 时间区间使用半开闭区间 `[start, end]`（均包含），请传入完整日的 `23:59:59`。
-3. `stock_value` 为实时库存快照，不传时间参数。
+1. 销售类报表排除 `status=void` 与 `ship_status=closed` 单据；收购类仅统计 `audited`。
+2. `/summary` 利润类指标只统计 `settled_amount>0` 的销售单；退款与回库成本也只统计原销售单已到账部分。
+3. 时间区间使用半开闭区间 `[start, end]`（均包含），请传入完整日的 `23:59:59`。
+4. `stock_value` 为实时库存快照，不传时间参数。

@@ -27,6 +27,7 @@ export default function SearchTable<T extends Record<string, any>>({
   exportable = true,
   fixedConditions,
   refreshKey,
+  onExport,
 }: {
   api: string;
   columns: ColumnsType<T>;
@@ -39,6 +40,7 @@ export default function SearchTable<T extends Record<string, any>>({
   exportable?: boolean;
   fixedConditions?: Conditions;
   refreshKey?: any;
+  onExport?: (conditions: Conditions) => void;
 }) {
   const [form] = Form.useForm();
   const [data, setData] = useState<T[]>([]);
@@ -101,6 +103,10 @@ export default function SearchTable<T extends Record<string, any>>({
   };
 
   const handleExport = () => {
+    if (onExport) {
+      onExport(buildConditions());
+      return;
+    }
     const plainColumns = columns
       .filter((c: any) => c.dataIndex && !c.render)
       .map((c: any) => ({ title: String(c.title), dataIndex: String(c.dataIndex) }));

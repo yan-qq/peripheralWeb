@@ -8,6 +8,13 @@
 
 ## 更新记录
 
+### v2.3.1 (2026-12-07)
+
+- [调整] 平台到账金额（资金流水口径）对齐支付宝/闲鱼账单：`receivable_amount = 客户应付 - platform_fee`，卖家承担运费不再从应收扣减；平台实际打款 = 售价 - 平台费（例：售价 600、平台费 4.5 → 到账 595.5）
+- [调整] 卖家承担运费作为销售费用单独记录，只参与订单贡献利润扣减，不影响 `settled_amount`/`pending_amount` 等资金字段
+- [调整] 订单贡献利润 `order_contribution_profit = receivable_amount - total_cost - 卖家承担运费`
+- [调整] 测试用例 S-09、S-11 同步新口径
+
 ### v2.3 (2026-11-26)
 
 - [修正] 拆分标准毛利与订单贡献利润，退货按退货金额占比回冲利润
@@ -81,7 +88,7 @@
   3. 配件明细：成本=`round2(product.avg_cost×qty)`；可用库存不足时默认拒绝（系统参数 `part.negative.stock=1` 且管理员可放行）；锁定库存。
   4. 金额口径：
      - 客户应付 = `total_amount - discount_amount + (shipping_bearer=buyer ? shipping_fee : 0)`
-     - 卖方应收 `receivable_amount` = 客户应付 - `(shipping_bearer=seller ? shipping_fee : 0)` - `platform_fee`
+     - 平台到账金额 `receivable_amount` = 客户应付 - `platform_fee`；卖家承担运费不扣减，作为销售费用单独记录
      - 标准毛利 `gross_profit = round2(total_amount - total_cost)`，`gross_rate = round2(gross_profit/total_amount×100, 2)`
      - 订单贡献利润 `order_contribution_profit = round2(receivable_amount - total_cost)`，`order_contribution_rate = round2(order_contribution_profit/receivable_amount×100, 2)`
   5. 平台代收场景：`received_amount` 传 0 或省略，`payment_status=pending_settlement`，`pending_amount=receivable_amount`；线下即时收款可传初始到账金额。
@@ -227,9 +234,10 @@
 customer_payable      = total_amount - discount_amount
                       + (shipping_bearer = buyer    ? shipping_fee : 0)
 
-receivable_amount     = customer_payable
-                      - (shipping_bearer = seller ? shipping_fee : 0)
-                      - platform_fee
+receivable_amount     = customer_payable - platform_fee
+                        （卖家承担运费不扣减，作为销售费用单列）
+
+seller_shipping_fee   = (shipping_bearer = seller ? shipping_fee : 0)
 
 initial_received      = create.received_amount
 settled_amount        = initial_received
@@ -239,7 +247,7 @@ received_amount(resp) = settled_amount
 
 gross_profit              = round2(total_amount - total_cost, 2)
 gross_rate                = round2(gross_profit / total_amount * 100, 2)
-order_contribution_profit = round2(receivable_amount - total_cost, 2)
+order_contribution_profit = round2(receivable_amount - total_cost - seller_shipping_fee, 2)
 order_contribution_rate   = round2(order_contribution_profit / receivable_amount * 100, 2)
 ```
 
@@ -271,9 +279,9 @@ received_amount(resp) = settled_amount
 | 已核销坏账 | `writeoff_amount` | 不计入回款，也不隐藏 `receivable_amount` |
 | 尾款计划额 | 派生值 | `receivable_amount - /create.received_amount`，不落库 |
 | 客户应付 | 派生值 | `total_amount - discount_amount + buyer 承担运费` |
-| 卖方实际应收 | `receivable_amount` | 已扣除卖家承担运费和平台费 |
+| 卖方实际应收（平台到账金额） | `receivable_amount` | 客户应付 - 平台费；与支付宝/闲鱼账单打款金额一致，卖家承担运费不扣减 |
 | 标准毛利 | `gross_profit` | `total_amount - total_cost`，不扣卖家运费/平台费 |
-| 订单贡献利润 | `order_contribution_profit` | `receivable_amount - total_cost`，业务看板口径 |
+| 订单贡献利润 | `order_contribution_profit` | `receivable_amount - total_cost - 卖家承担运费`；运费作为销售费用在此扣减 |
 
 > 说明：v2.3 起回款、预收款退款、退款流水分别落库；`settled_amount`、`refunded_amount`、`writeoff_amount` 是汇总冗余字段，对账以流水为准。
 
@@ -427,9 +435,9 @@ sale_order.refunded_amount   = Σ return_order.refunded_amount
 | S-06 | 确认收货不改变回款 | S-05 后调用 `/confirm_receive` | `ship_status=delivered`，记录 `delivered_at`；金额与收款状态不变 |
 | S-07 | 超额结算拒绝 | S-05 后再次 `/settle`，`amount=0.01` | 返回 400；金额与状态不变 |
 | S-08 | 未出库不能登记尾款 | S-01 未 `/ship` 直接 `/settle` | 返回 400；`ship_status=locked`，`payment_status=pending_settlement` |
-| S-09 | 卖家承担运费与平台费 | `items.amount=400`，`discount_amount=20`，`shipping_fee=12`，`shipping_bearer=seller`，`platform_fee=8`，`received_amount=0` | `receivable_amount=360`，`pending_amount=360`，`payment_status=pending_settlement` |
+| S-09 | 卖家承担运费与平台费 | `items.amount=400`，`discount_amount=20`，`shipping_fee=12`，`shipping_bearer=seller`，`platform_fee=8`，`received_amount=0` | 客户应付为 380；`receivable_amount=372`（=380−8，运费 12 不扣减，作为销售费用），`pending_amount=372`，`payment_status=pending_settlement` |
 | S-10 | 买家承担运费 | `items.amount=400`，`discount_amount=20`，`shipping_fee=12`，`shipping_bearer=buyer`，`platform_fee=8`，`received_amount=0` | 客户应付为 392；`receivable_amount=384`，`pending_amount=384` |
-| S-11 | 应收为负拒绝 | `total_amount=100`，`discount_amount=0`，`shipping_bearer=seller`，`shipping_fee=90`，`platform_fee=20` | `receivable_amount` 为负，返回 400「应收金额不能为负数」 |
+| S-11 | 应收为负拒绝 | `total_amount=100`，`discount_amount=0`，`platform_fee=120`（运费不参与应收计算） | `receivable_amount` 为负，返回 400「应收金额不能为负数」 |
 | S-12 | 冲红前预收款必须退零 | S-02 后直接调用 `/void` | 返回 400；必须先 `/prepay_refund` 将 `settled_amount` 退至 0 后才可冲红 |
 
 ### 6.2 退货与退款

@@ -28,6 +28,7 @@ export default function SearchTable<T extends Record<string, any>>({
   fixedConditions,
   refreshKey,
   onExport,
+  sort,
 }: {
   api: string;
   columns: ColumnsType<T>;
@@ -41,6 +42,8 @@ export default function SearchTable<T extends Record<string, any>>({
   fixedConditions?: Conditions;
   refreshKey?: any;
   onExport?: (conditions: Conditions) => void;
+  /** 默认排序，例如 "created_at desc"（后端一次只可靠处理单字段排序） */
+  sort?: string;
 }) {
   const [form] = Form.useForm();
   const [data, setData] = useState<T[]>([]);
@@ -72,6 +75,7 @@ export default function SearchTable<T extends Record<string, any>>({
         current: page,
         pageSize: size,
         conditions: buildConditions(),
+        sort,
       });
       setData(res.list || []);
       setTotal(res.total || 0);
@@ -81,7 +85,7 @@ export default function SearchTable<T extends Record<string, any>>({
     } finally {
       setLoading(false);
     }
-  }, [api, buildConditions, current, pageSize]);
+  }, [api, buildConditions, current, pageSize, sort]);
 
   useEffect(() => { load(1, pageSize); setCurrent(1); }, [version, refreshKey, api]);
   // eslint-disable-next-line react-hooks/exhaustive-deps

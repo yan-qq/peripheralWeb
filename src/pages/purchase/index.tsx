@@ -396,6 +396,7 @@ export default function PurchaseList() {
         columns={columns}
         fields={fields}
         title="收购单据"
+        sort="created_at desc"
         refreshKey={version}
         extraActions={() => (
           <Button onClick={() => history.push("/purchase/parts")}>

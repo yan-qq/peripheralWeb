@@ -126,7 +126,7 @@ export default function DeviceEdit() {
               <Form.Item name="photos" label="验机实拍图"><UploadImages /></Form.Item>
               <Form.Item name="remark" label="备注"><Input.TextArea rows={2} /></Form.Item>
               <Space>
-                <Button type="primary" htmlType="submit" loading={saving}>保存单品信息</Button>
+                <Button className="pill-create-btn" type="primary" htmlType="submit" loading={saving}>保存单品信息</Button>
                 <Button onClick={() => history.back()}>返回</Button>
               </Space>
             </Form>

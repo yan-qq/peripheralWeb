@@ -186,7 +186,7 @@ export default function PartsPurchase() {
             </Form.List>
           </Card>
           <Form.Item name="remark" label="备注" style={{ marginTop: 16 }}><Input.TextArea rows={2} /></Form.Item>
-          <Button type="primary" htmlType="submit" loading={loading}>创建散件收购单</Button>
+          <Button className="pill-create-btn" type="primary" htmlType="submit" loading={loading}>创建散件收购单</Button>
         </Form>
       </Card>
     </div>

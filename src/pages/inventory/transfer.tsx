@@ -44,7 +44,7 @@ export default function TransferPage() {
 
   return (
     <div>
-      <PageHeader title="调拨单" description="五仓之间流转：待检仓 / 可售仓 / 维修仓 / 配件仓 / 报废仓；锁定设备禁止调拨" extra={<Button type="primary" icon={<PlusOutlined />} onClick={() => { form.resetFields(); setOpen(true); }}>新建调拨</Button>} onRefresh={() => setVersion((v) => v + 1)} />
+      <PageHeader title="调拨单" description="五仓之间流转：待检仓 / 可售仓 / 维修仓 / 配件仓 / 报废仓；锁定设备禁止调拨" extra={<Button className="pill-create-btn" type="primary" icon={<PlusOutlined />} onClick={() => { form.resetFields(); setOpen(true); }}>新建调拨</Button>} onRefresh={() => setVersion((v) => v + 1)} />
       <SearchTable api="/api/stock/transfer/page" columns={columns} title="调拨记录" refreshKey={version} fields={[
         { name: 'order_no', label: '单号' }, { name: 'serial_no', label: '序列号' },
       ]} />

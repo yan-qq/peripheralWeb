@@ -74,7 +74,7 @@ export default function AssemblyList() {
 
   return (
     <div>
-      <PageHeader title="组装单列表" description="记录每次组装实际领用的配件、成本与成品序列号；自由组装单不绑定 BOM 版本" extra={<Button type="primary" icon={<PlusOutlined />} onClick={() => history.push('/assembly/create')}>组装开单</Button>} />
+      <PageHeader title="组装单列表" description="记录每次组装实际领用的配件、成本与成品序列号；自由组装单不绑定 BOM 版本" extra={<Button className="pill-create-btn" type="primary" icon={<PlusOutlined />} onClick={() => history.push('/assembly/create')}>组装开单</Button>} />
       <SearchTable
         api="/api/assemble/page"
         columns={columns}

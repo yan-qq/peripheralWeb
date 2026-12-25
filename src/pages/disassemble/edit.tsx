@@ -133,7 +133,7 @@ export default function DisassembleEdit() {
               <Button type="dashed" icon={<PlusOutlined />} onClick={() => setItems([...items, { qty: 1 }])}>添加产出配件</Button>
             </Card>
             <Form.Item name="remark" label="备注" style={{ marginTop: 16 }}><Input.TextArea rows={2} /></Form.Item>
-            <Button type="primary" htmlType="submit" loading={loading} disabled={device?.lock_status === 1 || customBlocked}>提交拆件单</Button>
+            <Button className="pill-create-btn" type="primary" htmlType="submit" loading={loading} disabled={device?.lock_status === 1 || customBlocked}>提交拆件单</Button>
           </Form>
         </Card>
       </Spin>

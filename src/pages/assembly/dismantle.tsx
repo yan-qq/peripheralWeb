@@ -63,7 +63,7 @@ export default function AssemblyDismantle() {
             <Button type="dashed" icon={<PlusOutlined />} onClick={() => setItems([...items, { qty: 1 }])}>添加拆出配件</Button>
           </Card>
           <Form.Item name="remark" label="改配说明" style={{ marginTop: 16 }}><Input.TextArea rows={2} placeholder="如：客户要求更换为线性轴与 PBT 键帽" /></Form.Item>
-          <Button type="primary" htmlType="submit" loading={loading}>提交拆装单</Button>
+          <Button className="pill-create-btn" type="primary" htmlType="submit" loading={loading}>提交拆装单</Button>
         </Form>
       </Card>
     </div>

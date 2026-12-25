@@ -33,7 +33,7 @@ export default function LoginPage() {
           <Text type="secondary">收购 · 质检 · 组装 · 销售 全链路管理</Text>
         </div>
         <Card style={{ boxShadow: '0 12px 40px rgba(0,0,0,.08)' }} styles={{ body: { padding: 32 } }}>
-          <Form form={form} layout="vertical" initialValues={{ username: 'admin', password: 'admin123', remember: true }} onFinish={handleLogin} size="large">
+          <Form form={form} layout="vertical" initialValues={{ username: '', remember: true }} onFinish={handleLogin} size="large">
             <Form.Item name="username" label="账号" rules={[{ required: true, message: '请输入账号' }]}>
               <Input prefix={<UserOutlined />} placeholder="请输入账号" autoFocus />
             </Form.Item>
@@ -46,7 +46,7 @@ export default function LoginPage() {
             <Button type="primary" htmlType="submit" block loading={loading}>登录</Button>
           </Form>
           <div style={{ marginTop: 18, textAlign: 'center' }}>
-            <Text type="secondary" style={{ fontSize: 12 }}>演示账号：admin / admin123　服务地址可在控制台配置</Text>
+            <Text type="secondary" style={{ fontSize: 12 }}>请使用管理员分配的账号登录，连续失败 5 次将锁定 15 分钟</Text>
           </div>
         </Card>
       </div>

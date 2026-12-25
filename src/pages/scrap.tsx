@@ -51,7 +51,7 @@ export default function ScrapPage() {
       <PageHeader
         title="报废单"
         description="报废单独登记原因与残值，账面成本进入损耗统计，不混入正常销售成本"
-        extra={<Button type="primary" icon={<PlusOutlined />} onClick={() => { form.resetFields(); setScrapType('device'); setOpen(true); }}>报废登记</Button>}
+        extra={<Button className="pill-create-btn" type="primary" icon={<PlusOutlined />} onClick={() => { form.resetFields(); setScrapType('device'); setOpen(true); }}>报废登记</Button>}
         onRefresh={() => setVersion((v) => v + 1)}
       />
       <SearchTable

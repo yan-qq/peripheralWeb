@@ -1,6 +1,7 @@
 import React from 'react';
 import { Button, Space, Typography } from 'antd';
 import { ReloadOutlined } from '@ant-design/icons';
+import '../styles/pill-action.css';
 
 const { Title, Text } = Typography;
 

@@ -1,0 +1,258 @@
+/* 管理端统一按钮体系：胶囊形态（圆角 10px、高 32px、图标与文字间距 5px）
+   注意：antd v5 按钮 hover/active 规则选择器优先级更高，会覆盖胶囊背景/文字/边框，
+   因此这里显式加 !important，并只对投影/位移做过渡，避免悬停时背景被改成纯色或白底导致闪动。
+   样式分级：
+   1. 实心蓝胶囊：新建 / 开单 / 查询 / 提交 / 其它 primary 主操作
+   2. 浅蓝描边胶囊：导出 / 重置 / 散件入库 / 返回 / 刷新 / 添加等次级操作
+   3. 红色描边或红色实心胶囊：危险操作（删除 / 冲红等）
+   link / text 按钮保持文字按钮形态，不纳入胶囊。 */
+
+/* ========== 次级操作：浅蓝描边胶囊 ========== */
+.pill-action-btn.ant-btn,
+.ant-btn.ant-btn-default:not(.ant-btn-dangerous),
+.ant-btn.ant-btn-dashed:not(.ant-btn-dangerous) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 32px;
+  padding: 0 14px;
+  color: #1677ff !important;
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.2px;
+  background: linear-gradient(180deg, #ffffff 0%, #f0f6ff 100%) !important;
+  border: 1px solid #cfe0ff !important;
+  border-radius: 10px !important;
+  box-shadow: 0 1px 2px rgba(22, 119, 255, 0.06);
+  transition: box-shadow 0.2s ease, transform 0.2s ease, opacity 0.2s ease !important;
+}
+
+/* 添加类虚线按钮保留虚线语义，其余与描边胶囊一致 */
+.ant-btn.ant-btn-dashed:not(.ant-btn-dangerous) {
+  border-style: dashed !important;
+}
+
+.pill-action-btn.ant-btn .anticon,
+.ant-btn.ant-btn-default:not(.ant-btn-dangerous) .anticon,
+.ant-btn.ant-btn-dashed:not(.ant-btn-dangerous) .anticon {
+  font-size: 13px;
+  color: inherit !important;
+}
+
+.pill-action-btn.ant-btn:hover,
+.pill-action-btn.ant-btn:focus-visible,
+.ant-btn.ant-btn-default:not(.ant-btn-dangerous):hover,
+.ant-btn.ant-btn-default:not(.ant-btn-dangerous):focus-visible,
+.ant-btn.ant-btn-dashed:not(.ant-btn-dangerous):hover,
+.ant-btn.ant-btn-dashed:not(.ant-btn-dangerous):focus-visible {
+  /* 悬停仅做阴影 + 上浮动画，不改背景/文字/边框颜色 */
+  color: #1677ff !important;
+  background: linear-gradient(180deg, #ffffff 0%, #f0f6ff 100%) !important;
+  border-color: #cfe0ff !important;
+  box-shadow: 0 4px 12px rgba(22, 119, 255, 0.22);
+  transform: translateY(-2px);
+}
+
+.pill-action-btn.ant-btn:active,
+.ant-btn.ant-btn-default:not(.ant-btn-dangerous):active,
+.ant-btn.ant-btn-dashed:not(.ant-btn-dangerous):active {
+  color: #1677ff !important;
+  background: linear-gradient(180deg, #ffffff 0%, #f0f6ff 100%) !important;
+  border-color: #cfe0ff !important;
+  box-shadow: 0 1px 2px rgba(22, 119, 255, 0.1);
+  transform: translateY(0);
+}
+
+/* 次级按钮执行中：保持描边胶囊风格，禁止重复点击 */
+.pill-action-btn.ant-btn.ant-btn-loading,
+.pill-action-btn.ant-btn.ant-btn-loading:hover,
+.pill-action-btn.ant-btn.ant-btn-loading:active,
+.ant-btn.ant-btn-default:not(.ant-btn-dangerous).ant-btn-loading,
+.ant-btn.ant-btn-default:not(.ant-btn-dangerous).ant-btn-loading:hover,
+.ant-btn.ant-btn-default:not(.ant-btn-dangerous).ant-btn-loading:active,
+.ant-btn.ant-btn-dashed:not(.ant-btn-dangerous).ant-btn-loading,
+.ant-btn.ant-btn-dashed:not(.ant-btn-dangerous).ant-btn-loading:hover,
+.ant-btn.ant-btn-dashed:not(.ant-btn-dangerous).ant-btn-loading:active {
+  color: #1677ff !important;
+  background: linear-gradient(180deg, #ffffff 0%, #f0f6ff 100%) !important;
+  border-color: #cfe0ff !important;
+  box-shadow: 0 1px 2px rgba(22, 119, 255, 0.06);
+  opacity: 0.78 !important;
+  transform: none;
+  cursor: progress;
+  pointer-events: none;
+}
+
+.pill-action-btn.ant-btn.ant-btn-loading .anticon,
+.ant-btn.ant-btn-default:not(.ant-btn-dangerous).ant-btn-loading .anticon,
+.ant-btn.ant-btn-dashed:not(.ant-btn-dangerous).ant-btn-loading .anticon {
+  color: #1677ff !important;
+}
+
+/* 次级按钮禁用态：保持浅蓝胶囊形状但整体淡化 */
+.ant-btn.ant-btn-default:not(.ant-btn-dangerous):disabled,
+.ant-btn.ant-btn-dashed:not(.ant-btn-dangerous):disabled {
+  color: rgba(22, 119, 255, 0.45) !important;
+  background: #f7faff !important;
+  border-color: #dbe7ff !important;
+  box-shadow: none;
+  opacity: 1 !important;
+  transform: none;
+  cursor: not-allowed;
+}
+
+/* ========== 主操作：实心蓝胶囊 ========== */
+.pill-create-btn.ant-btn,
+.ant-btn.ant-btn-primary:not(.ant-btn-dangerous) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 32px;
+  padding: 0 16px;
+  color: #fff !important;
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.2px;
+  background: linear-gradient(135deg, #1677ff 0%, #4096ff 100%) !important;
+  border: 1px solid #1677ff !important;
+  border-radius: 10px !important;
+  box-shadow: 0 2px 6px rgba(22, 119, 255, 0.28);
+  transition: box-shadow 0.2s ease, transform 0.2s ease, opacity 0.2s ease !important;
+}
+
+.pill-create-btn.ant-btn .anticon,
+.ant-btn.ant-btn-primary:not(.ant-btn-dangerous) .anticon {
+  font-size: 13px;
+  color: inherit !important;
+}
+
+.pill-create-btn.ant-btn:hover,
+.pill-create-btn.ant-btn:focus-visible,
+.ant-btn.ant-btn-primary:not(.ant-btn-dangerous):hover,
+.ant-btn.ant-btn-primary:not(.ant-btn-dangerous):focus-visible {
+  /* 悬停仅做阴影 + 上浮动画，不改背景/文字/边框颜色 */
+  color: #fff !important;
+  background: linear-gradient(135deg, #1677ff 0%, #4096ff 100%) !important;
+  border-color: #1677ff !important;
+  box-shadow: 0 5px 14px rgba(22, 119, 255, 0.38);
+  transform: translateY(-2px);
+}
+
+.pill-create-btn.ant-btn:active,
+.ant-btn.ant-btn-primary:not(.ant-btn-dangerous):active {
+  color: #fff !important;
+  background: linear-gradient(135deg, #1677ff 0%, #4096ff 100%) !important;
+  border-color: #1677ff !important;
+  box-shadow: 0 1px 4px rgba(22, 119, 255, 0.28);
+  transform: translateY(0);
+}
+
+.pill-create-btn.ant-btn:disabled,
+.pill-create-btn.ant-btn.ant-btn-loading,
+.ant-btn.ant-btn-primary:not(.ant-btn-dangerous):disabled,
+.ant-btn.ant-btn-primary:not(.ant-btn-dangerous).ant-btn-loading,
+.ant-btn.ant-btn-primary:not(.ant-btn-dangerous).ant-btn-loading:hover,
+.ant-btn.ant-btn-primary:not(.ant-btn-dangerous).ant-btn-loading:active {
+  color: #fff !important;
+  background: linear-gradient(135deg, #1677ff 0%, #4096ff 100%) !important;
+  border-color: #1677ff !important;
+  box-shadow: 0 2px 6px rgba(22, 119, 255, 0.18);
+  opacity: 0.72 !important;
+  transform: none;
+  cursor: not-allowed;
+}
+
+.pill-create-btn.ant-btn.ant-btn-loading,
+.ant-btn.ant-btn-primary:not(.ant-btn-dangerous).ant-btn-loading {
+  cursor: progress;
+  pointer-events: none;
+}
+
+/* ========== 危险操作：红色胶囊（与蓝色同形，颜色区分语义） ========== */
+.ant-btn.ant-btn-default.ant-btn-dangerous {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 32px;
+  padding: 0 14px;
+  color: #ff4d4f !important;
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.2px;
+  background: linear-gradient(180deg, #ffffff 0%, #fff5f5 100%) !important;
+  border: 1px solid #ffccc7 !important;
+  border-radius: 10px !important;
+  box-shadow: 0 1px 2px rgba(255, 77, 79, 0.08);
+  transition: box-shadow 0.2s ease, transform 0.2s ease, opacity 0.2s ease !important;
+}
+
+.ant-btn.ant-btn-default.ant-btn-dangerous .anticon {
+  font-size: 13px;
+  color: inherit !important;
+}
+
+.ant-btn.ant-btn-default.ant-btn-dangerous:hover,
+.ant-btn.ant-btn-default.ant-btn-dangerous:focus-visible {
+  color: #ff4d4f !important;
+  background: linear-gradient(180deg, #ffffff 0%, #fff5f5 100%) !important;
+  border-color: #ffccc7 !important;
+  box-shadow: 0 4px 12px rgba(255, 77, 79, 0.25);
+  transform: translateY(-2px);
+}
+
+.ant-btn.ant-btn-default.ant-btn-dangerous:active {
+  color: #ff4d4f !important;
+  background: linear-gradient(180deg, #ffffff 0%, #fff5f5 100%) !important;
+  border-color: #ffccc7 !important;
+  box-shadow: 0 1px 2px rgba(255, 77, 79, 0.12);
+  transform: translateY(0);
+}
+
+.ant-btn.ant-btn-default.ant-btn-dangerous:disabled,
+.ant-btn.ant-btn-default.ant-btn-dangerous.ant-btn-loading {
+  color: rgba(255, 77, 79, 0.45) !important;
+  background: #fff8f8 !important;
+  border-color: #ffd6d6 !important;
+  box-shadow: none;
+  opacity: 1 !important;
+  transform: none;
+  cursor: not-allowed;
+}
+
+.ant-btn.ant-btn-primary.ant-btn-dangerous {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 32px;
+  padding: 0 16px;
+  color: #fff !important;
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.2px;
+  background: linear-gradient(135deg, #ff4d4f 0%, #ff7875 100%) !important;
+  border: 1px solid #ff4d4f !important;
+  border-radius: 10px !important;
+  box-shadow: 0 2px 6px rgba(255, 77, 79, 0.28);
+  transition: box-shadow 0.2s ease, transform 0.2s ease, opacity 0.2s ease !important;
+}
+
+.ant-btn.ant-btn-primary.ant-btn-dangerous:hover,
+.ant-btn.ant-btn-primary.ant-btn-dangerous:focus-visible {
+  color: #fff !important;
+  background: linear-gradient(135deg, #ff4d4f 0%, #ff7875 100%) !important;
+  border-color: #ff4d4f !important;
+  box-shadow: 0 5px 14px rgba(255, 77, 79, 0.38);
+  transform: translateY(-2px);
+}
+
+.ant-btn.ant-btn-primary.ant-btn-dangerous:active {
+  color: #fff !important;
+  background: linear-gradient(135deg, #ff4d4f 0%, #ff7875 100%) !important;
+  border-color: #ff4d4f !important;
+  box-shadow: 0 1px 4px rgba(255, 77, 79, 0.28);
+  transform: translateY(0);
+}

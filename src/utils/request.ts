@@ -1,7 +1,7 @@
 import { message, Modal } from 'antd';
 
-const runtimeApiBase = (window as any).__API_BASE__;
-export const API_BASE = typeof runtimeApiBase === 'string' ? runtimeApiBase.replace(/\/$/, '') : '';
+// 接口地址固定为同源：开发环境由 umi proxy 转发，生产环境由 Nginx 将 /api、/authx、/files 代理到后端
+export const API_BASE = '';
 
 export interface ApiResponse<T = any> {
   status: number;

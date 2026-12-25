@@ -4,19 +4,20 @@ export default defineConfig({
   npmClient: 'npm',
   plugins: ['@umijs/plugins/dist/antd'],
   antd: {},
-  headScripts: [{ src: '/config.js' }],
+  // 接口地址固定为同源(由 Nginx / 开发代理转发 /api、/authx、/files 到后端)，不再加载运行时可改写脚本
+  // changeOrigin 必须为 false：否则代理会把浏览器 Origin 改写为后端地址，触发后端 CORS 白名单拒绝(403)
   proxy: {
     '/api': {
       target: 'http://127.0.0.1:8090',
-      changeOrigin: true,
+      changeOrigin: false,
     },
     '/authx': {
       target: 'http://127.0.0.1:8090',
-      changeOrigin: true,
+      changeOrigin: false,
     },
     '/files': {
       target: 'http://127.0.0.1:8090',
-      changeOrigin: true,
+      changeOrigin: false,
     },
   },
   routes: [

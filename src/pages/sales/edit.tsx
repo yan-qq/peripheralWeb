@@ -578,10 +578,11 @@ export default function SaleEdit() {
         </Card>
 
         <Space style={{ marginTop: 16 }}>
-          <Button type="primary" htmlType="submit" loading={loading}>
+          <Button className="pill-create-btn" type="primary" htmlType="submit" loading={loading}>
             创建销售单并锁单
           </Button>
           <Button
+            className="pill-action-btn"
             onClick={() => {
               setReserveMode(true);
               form.submit();

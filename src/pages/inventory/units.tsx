@@ -1,10 +1,10 @@
 import React, { useState } from "react";
-import { Button, Image, Input, Space, Tabs, Tag } from "antd";
+import { Button, Image, Input, message, Space, Switch, Tabs, Tag } from "antd";
 import { ScanOutlined } from "@ant-design/icons";
 import { history } from "umi";
 import PageHeader from "@/components/PageHeader";
 import SearchTable from "@/components/SearchTable";
-import { formatDate, formatMoney, parseJsonArray } from "@/utils/request";
+import { formatDate, formatMoney, parseJsonArray, request } from "@/utils/request";
 import { resolveFileUrl } from "@/utils/upload";
 import { loadOptions, OPTIONS } from "@/constants";
 import type { Option } from "@/constants";
@@ -16,6 +16,25 @@ export default function InventoryUnits() {
   const [brands, setBrands] = useState<Option[]>([]);
   const [sn, setSn] = useState("");
   const [statusTab, setStatusTab] = useState<string>("");
+  const [reloadKey, setReloadKey] = useState(0);
+  const [togglingId, setTogglingId] = useState<string>("");
+
+  /* 首页推荐开关：仅良品可售整机可设置 */
+  const handleRecommend = async (record: any, checked: boolean) => {
+    setTogglingId(record.record_id);
+    try {
+      await request("/api/device/set_recommended", {
+        record_id: record.record_id,
+        is_recommended: checked ? 1 : 0,
+      });
+      message.success(checked ? "已设为首页推荐" : "已取消首页推荐");
+      setReloadKey((v) => v + 1);
+    } catch {
+      /* 错误已由 request 统一提示 */
+    } finally {
+      setTogglingId("");
+    }
+  };
   React.useEffect(() => {
     loadOptions.warehouse().then(setWarehouses);
     loadOptions.brand().then(setBrands);
@@ -134,6 +153,28 @@ export default function InventoryUnits() {
       render: (v) => v || "-",
     },
     {
+      title: "推荐",
+      dataIndex: "is_recommended",
+      width: 120,
+      align: 'center',
+      fixed: 'right',
+      render: (v, r) => {
+        if (r.status !== 'saleable') {
+          return <span style={{ color: '#bbb' }}>不可推荐</span>;
+        }
+        return (
+          <Switch
+            size="small"
+            checked={Number(v) === 1}
+            checkedChildren="推荐"
+            unCheckedChildren="否"
+            loading={togglingId === r.record_id}
+            onChange={(checked) => handleRecommend(r, checked)}
+          />
+        );
+      },
+    },
+    {
       title: "状态",
       dataIndex: "status",
       width: 110,
@@ -207,7 +248,7 @@ export default function InventoryUnits() {
         columns={visibleColumns}
         title="整机单品库存"
         fixedConditions={statusTab ? { status: { op: "eq", values: [statusTab] } } : undefined}
-        refreshKey={statusTab}
+        refreshKey={`${statusTab}|${reloadKey}`}
         fields={[
           { name: "serial_no", label: "序列号" },
           { name: "product_name", label: "商品名称" },
@@ -231,6 +272,15 @@ export default function InventoryUnits() {
             options: [
               { label: "未锁定", value: 0 },
               { label: "已锁定", value: 1 },
+            ],
+          },
+          {
+            name: "is_recommended",
+            label: "推荐",
+            type: "select",
+            options: [
+              { label: "已推荐", value: 1 },
+              { label: "未推荐", value: 0 },
             ],
           },
         ]}

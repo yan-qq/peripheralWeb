@@ -1,8 +1,10 @@
-import React, { useState } from 'react';
-import { Button, Card, DatePicker, Space, Statistic, Typography } from 'antd';
+import React, { useRef, useState } from 'react';
+import { Button, Card, DatePicker, Space, Statistic, Typography, message } from 'antd';
 import PageHeader from '@/components/PageHeader';
+import { DownloadOutlined } from '@ant-design/icons';
 import { exportRows, formatMoney } from '@/utils/request';
 import dayjs, { type Dayjs } from 'dayjs';
+import '../../styles/pill-action.css';
 
 const { Text } = Typography;
 
@@ -15,20 +17,48 @@ export function useTimeRange() {
   return { range, setRange, params };
 }
 
-export function ReportHeader({ title, description, range, setRange, onExport }: {
+export function ReportHeader({ title, description, range, setRange, onExport, extra }: {
   title: string;
   description?: string;
   range?: [Dayjs, Dayjs];
   setRange?: (v: [Dayjs, Dayjs]) => void;
-  onExport?: () => void;
+  onExport?: () => void | Promise<void>;
+  extra?: React.ReactNode;
 }) {
+  const [exporting, setExporting] = useState(false);
+  const exportLockRef = useRef(false);
+
+  // 导出加锁 + loading：执行期间忽略重复点击，并保留短暂 loading 反馈便于感知
+  const handleExport = async () => {
+    if (!onExport || exportLockRef.current) return;
+    exportLockRef.current = true;
+    setExporting(true);
+    try {
+      await new Promise<void>((resolve) => setTimeout(resolve, 0));
+      const startedAt = Date.now();
+      await Promise.resolve(onExport());
+      const remain = 320 - (Date.now() - startedAt);
+      if (remain > 0) await new Promise<void>((resolve) => setTimeout(resolve, remain));
+    } catch {
+      message.error('导出失败，请重试');
+    } finally {
+      exportLockRef.current = false;
+      setExporting(false);
+    }
+  };
+
   return (
     <PageHeader
       title={title}
       description={description}
       extra={<Space>
+        {extra}
         {range && setRange && <DatePicker.RangePicker value={range} onChange={(v) => v?.[0] && v?.[1] && setRange([v[0], v[1]])} allowClear={false} />}
-        {onExport && <Button onClick={onExport}>导出表格</Button>}
+        {onExport && (
+          <Button className="pill-action-btn" icon={<DownloadOutlined />} loading={exporting} onClick={handleExport}>
+            {exporting ? '导出中...' : '导出表格'}
+          </Button>
+        )}
       </Space>}
     />
   );
@@ -50,7 +80,7 @@ export function ReportTable({ columns, rows }: { columns: any[]; rows: any[] }) 
         <tbody>
           {rows.length === 0 ? <tr><td colSpan={columns.length} style={{ padding: 32, textAlign: 'center', color: '#999' }}>暂无数据</td></tr> : rows.map((row, i) => (
             <tr key={i} style={{ borderBottom: '1px solid #f5f5f5' }}>
-              {columns.map((c) => <td key={c.title} style={{ padding: '10px 12px', whiteSpace: 'nowrap' }}>{c.render ? c.render(row[c.dataIndex], row) : (row[c.dataIndex] ?? '-')}</td>)}
+              {columns.map((c) => <td key={c.title} style={{ padding: '10px 12px', whiteSpace: 'nowrap' }}>{c.render ? c.render(row[c.dataIndex], row, i) : (row[c.dataIndex] ?? '-')}</td>)}
             </tr>
           ))}
         </tbody>

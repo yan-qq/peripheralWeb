@@ -311,6 +311,7 @@ export default function SalesList() {
         description="按渠道、买家与日期检索；开单即锁单，付款后扫码出库，杜绝多渠道重复售出"
         extra={
           <Button
+            className="pill-create-btn"
             type="primary"
             icon={<PlusOutlined />}
             onClick={() => history.push("/sales/create")}

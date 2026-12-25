@@ -62,7 +62,7 @@ export default function AccountPage() {
               >
                 <Input.Password />
               </Form.Item>
-              <Button type="primary" htmlType="submit" loading={loading}>确认修改</Button>
+              <Button className="pill-create-btn" type="primary" htmlType="submit" loading={loading}>确认修改</Button>
             </Form>
           </Card>
         </Col>

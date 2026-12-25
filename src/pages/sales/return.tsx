@@ -193,7 +193,7 @@ export default function SaleReturn() {
             />
           </Card>
           <Form.Item name="remark" label="退货原因 / 售后备注" style={{ marginTop: 16 }}><Input.TextArea rows={2} /></Form.Item>
-          <Button type="primary" htmlType="submit" loading={loading}>提交退货单</Button>
+          <Button className="pill-create-btn" type="primary" htmlType="submit" loading={loading}>提交退货单</Button>
         </Form>
       </Card>
       <SearchTable api="/api/sale/return/page" columns={columns} title="退货记录" refreshKey={version} fields={[

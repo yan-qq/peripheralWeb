@@ -383,6 +383,7 @@ export default function PurchaseList() {
         description="按卖家、来源、日期与状态检索收购单；审核通过后商品进入待检仓"
         extra={
           <Button
+            className="pill-create-btn"
             type="primary"
             icon={<PlusOutlined />}
             onClick={() => history.push("/purchase/create")}

@@ -80,7 +80,7 @@ export default function RepairEdit() {
             </div>
             <Form.Item name="repair_items_desc" label="计划维修项目"><Input placeholder="如：清洁、换轴、补键帽、修接口" /></Form.Item>
             <Form.Item name="remark" label="备注"><Input.TextArea rows={2} /></Form.Item>
-            <Button type="primary" htmlType="submit" loading={loading}>创建工单</Button>
+            <Button className="pill-create-btn" type="primary" htmlType="submit" loading={loading}>创建工单</Button>
           </Form>
         </Card>
       ) : (
@@ -132,7 +132,7 @@ export default function RepairEdit() {
                     ))}
                   </Card>
                   <Form.Item name="remark" label="结单备注" style={{ marginTop: 16 }}><Input.TextArea rows={2} /></Form.Item>
-                  <Button type="primary" htmlType="submit" loading={loading}>确认结单</Button>
+                  <Button className="pill-create-btn" type="primary" htmlType="submit" loading={loading}>确认结单</Button>
                 </Form>
               </Card>
             ) : (

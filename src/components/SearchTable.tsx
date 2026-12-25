@@ -1,8 +1,9 @@
-import React, { useCallback, useEffect, useState } from 'react';
-import { Button, Card, Form, Input, Select, Space, Table } from 'antd';
-import { SearchOutlined } from '@ant-design/icons';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { Button, Card, Form, Input, Select, Space, Table, message } from 'antd';
+import { DownloadOutlined, SearchOutlined } from '@ant-design/icons';
 import type { ColumnsType } from 'antd/es/table';
 import { compactConditions, downloadText, exportRows, pageQuery, type Conditions } from '@/utils/request';
+import '../styles/pill-action.css';
 
 export interface SearchField {
   name: string;
@@ -41,7 +42,7 @@ export default function SearchTable<T extends Record<string, any>>({
   exportable?: boolean;
   fixedConditions?: Conditions;
   refreshKey?: any;
-  onExport?: (conditions: Conditions) => void;
+  onExport?: (conditions: Conditions) => void | Promise<void>;
   /** 默认排序，例如 "created_at desc"（后端一次只可靠处理单字段排序） */
   sort?: string;
 }) {
@@ -53,6 +54,8 @@ export default function SearchTable<T extends Record<string, any>>({
   const [loading, setLoading] = useState(false);
   const [searchValues, setSearchValues] = useState<Record<string, any>>({});
   const [version, setVersion] = useState(0);
+  const [exporting, setExporting] = useState(false);
+  const exportLockRef = useRef(false);
 
   const buildConditions = useCallback(() => {
     const conditions: Conditions = { ...(fixedConditions || {}) };
@@ -106,22 +109,38 @@ export default function SearchTable<T extends Record<string, any>>({
     setVersion((v) => v + 1);
   };
 
-  const handleExport = () => {
-    if (onExport) {
-      onExport(buildConditions());
-      return;
+  // 导出加锁 + loading：执行期间忽略重复点击，避免重复下载
+  const handleExport = async () => {
+    if (exportLockRef.current) return;
+    exportLockRef.current = true;
+    setExporting(true);
+    try {
+      await new Promise<void>((resolve) => setTimeout(resolve, 0));
+      if (onExport) {
+        await Promise.resolve(onExport(buildConditions()));
+      } else {
+        const plainColumns = columns
+          .filter((c: any) => c.dataIndex && !c.render)
+          .map((c: any) => ({ title: String(c.title), dataIndex: String(c.dataIndex) }));
+        exportRows(`${title || '数据'}_${new Date().toISOString().slice(0, 10)}.csv`, plainColumns.length ? plainColumns : [{ title: 'JSON', dataIndex: 'record_id' }], data);
+        downloadText('placeholder', '');
+      }
+    } catch {
+      message.error('导出失败，请重试');
+    } finally {
+      exportLockRef.current = false;
+      setExporting(false);
     }
-    const plainColumns = columns
-      .filter((c: any) => c.dataIndex && !c.render)
-      .map((c: any) => ({ title: String(c.title), dataIndex: String(c.dataIndex) }));
-    exportRows(`${title || '数据'}_${new Date().toISOString().slice(0, 10)}.csv`, plainColumns.length ? plainColumns : [{ title: 'JSON', dataIndex: 'record_id' }], data);
-    downloadText('placeholder', '');
   };
 
   return (
     <Card
       title={title}
-      extra={exportable ? <Button size="small" onClick={handleExport}>导出明细</Button> : undefined}
+      extra={exportable ? (
+        <Button className="pill-action-btn" icon={<DownloadOutlined />} loading={exporting} onClick={handleExport}>
+          {exporting ? '导出中...' : '导出明细'}
+        </Button>
+      ) : undefined}
     >
       {fields.length > 0 && (
         <Form form={form} layout="inline" style={{ marginBottom: 16, rowGap: 8 }}>
@@ -143,7 +162,7 @@ export default function SearchTable<T extends Record<string, any>>({
           ))}
           <Form.Item style={{ marginBottom: 0 }}>
             <Space>
-              <Button type="primary" icon={<SearchOutlined />} onClick={handleSearch}>查询</Button>
+              <Button className="pill-create-btn" type="primary" icon={<SearchOutlined />} onClick={handleSearch}>查询</Button>
               <Button onClick={handleReset}>重置</Button>
               {extraActions && extraActions(undefined, refresh)}
             </Space>

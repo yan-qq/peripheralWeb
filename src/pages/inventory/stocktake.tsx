@@ -176,6 +176,7 @@ export default function StocktakePage() {
         description="按仓位生成盘点单，录入盘盈盘亏及原因；审核后调整账面库存"
         extra={
           <Button
+            className="pill-create-btn"
             type="primary"
             icon={<PlusOutlined />}
             onClick={() => {

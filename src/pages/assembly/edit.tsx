@@ -351,7 +351,7 @@ export default function AssemblyCreate() {
             </Card>
 
             <Space style={{ marginTop: 16 }}>
-              <Button type="primary" htmlType="submit" loading={loading} disabled={!items.length}>确认组装入库</Button>
+              <Button className="pill-create-btn" type="primary" htmlType="submit" loading={loading} disabled={!items.length}>确认组装入库</Button>
               <Button onClick={() => history.back()}>返回</Button>
             </Space>
           </Form>

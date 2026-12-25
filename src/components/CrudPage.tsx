@@ -292,7 +292,7 @@ export default function CrudPage({
         description={description}
         extra={
           hasAccess && canEdit ? (
-            <Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>
+            <Button className="pill-create-btn" type="primary" icon={<PlusOutlined />} onClick={openCreate}>
               新建
             </Button>
           ) : undefined

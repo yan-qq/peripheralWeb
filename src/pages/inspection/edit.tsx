@@ -194,6 +194,7 @@ export default function InspectionEdit() {
             </Form.Item>
             <Space>
               <Button
+                className="pill-create-btn"
                 type="primary"
                 htmlType="submit"
                 loading={submitting}

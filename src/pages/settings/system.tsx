@@ -236,7 +236,7 @@ export default function SystemSettings() {
               </Col>
             </Row>
             <Form.Item style={{ marginBottom: 0 }}>
-              <Button type="primary" htmlType="submit" loading={savingContact}>保存联系信息</Button>
+              <Button className="pill-create-btn" type="primary" htmlType="submit" loading={savingContact}>保存联系信息</Button>
             </Form.Item>
           </Form>
         </Card>
@@ -250,7 +250,7 @@ export default function SystemSettings() {
               <InputNumber min={1} style={{ width: 220 }} addonAfter="天" />
             </Form.Item>
             <Form.Item style={{ marginBottom: 0 }}>
-              <Button type="primary" htmlType="submit" loading={saving}>保存参数</Button>
+              <Button className="pill-create-btn" type="primary" htmlType="submit" loading={saving}>保存参数</Button>
             </Form.Item>
           </Form>
         </Card>

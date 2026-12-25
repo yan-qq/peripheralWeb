@@ -8,6 +8,7 @@ import { history, Outlet, useLocation } from 'umi';
 import logo from '@/assets/logo.png';
 import { menuItems, pageTitles } from '@/config/menu';
 import { OPTIONS } from '@/constants';
+import '../styles/pill-action.css';
 
 const { Header, Sider, Content } = Layout;
 

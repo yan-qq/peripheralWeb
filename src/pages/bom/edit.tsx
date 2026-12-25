@@ -119,7 +119,7 @@ export default function BomEdit() {
 
             <Form.Item name="remark" label="备注" style={{ marginTop: 16 }}><Input.TextArea rows={2} /></Form.Item>
             <Space>
-              <Button type="primary" htmlType="submit" loading={loading}>保存配方</Button>
+              <Button className="pill-create-btn" type="primary" htmlType="submit" loading={loading}>保存配方</Button>
               <Button onClick={() => history.back()}>返回</Button>
             </Space>
           </Form>

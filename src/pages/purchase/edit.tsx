@@ -416,8 +416,8 @@ export default function PurchaseEdit() {
           <Alert type="success" showIcon style={{ marginTop: 16 }} message="全部明细已到货，可提交审核并由服务端生成库存档案。" />
         )}
         <Space style={{ marginTop: 16 }} wrap>
-          <Button type="primary" htmlType="submit" loading={loading} disabled={!!id && !!orderStatus && !['draft', 'pending'].includes(orderStatus)}>{id ? '保存修改' : '保存草稿'}</Button>
-          {!id && <Button loading={loading} onClick={submitDirect} disabled={hasUnarrived}>保存并提交审核</Button>}
+          <Button className="pill-create-btn" type="primary" htmlType="submit" loading={loading} disabled={!!id && !!orderStatus && !['draft', 'pending'].includes(orderStatus)}>{id ? '保存修改' : '保存草稿'}</Button>
+          {!id && <Button className="pill-action-btn" loading={loading} onClick={submitDirect} disabled={hasUnarrived}>保存并提交审核</Button>}
           <Button onClick={markAllArrived} disabled={!hasUnarrived}>全部标记已到货</Button>
           <Button onClick={() => history.back()}>返回</Button>
         </Space>

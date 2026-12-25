@@ -75,6 +75,7 @@ export default function BomList() {
         description="按配列绑定物料清单；同一物料禁止重复，已被组装单引用的配方禁止修改与删除，需新建版本"
         extra={
           <Button
+            className="pill-create-btn"
             type="primary"
             icon={<PlusOutlined />}
             onClick={() => history.push("/bom/edit/new")}

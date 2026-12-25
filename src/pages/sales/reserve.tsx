@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Alert, Button, Card, Empty, Space, Statistic, Tag } from 'antd';
+import { PlusOutlined } from '@ant-design/icons';
 import { history } from 'umi';
 import PageHeader from '@/components/PageHeader';
 import SearchTable from '@/components/SearchTable';
@@ -23,7 +24,7 @@ export default function ReservePage() {
 
   return (
     <div>
-      <PageHeader title="预定锁单" description="先收款后发货的订单在此集中管理；预定期内商品保持锁定，任何渠道均不得重复出库" extra={<Button type="primary" onClick={() => history.push('/sales/create')}>新建预定单</Button>} onRefresh={() => setVersion((v) => v + 1)} />
+      <PageHeader title="预定锁单" description="先收款后发货的订单在此集中管理；预定期内商品保持锁定，任何渠道均不得重复出库" extra={<Button className="pill-create-btn" type="primary" icon={<PlusOutlined />} onClick={() => history.push('/sales/create')}>新建预定单</Button>} onRefresh={() => setVersion((v) => v + 1)} />
       <Alert type="info" showIcon style={{ marginBottom: 16 }} message="新建预定单请在销售开单页选择「创建预定单（先收款后发货）」，系统将保持商品锁定直至扫码出库。" />
       <SearchTable api="/api/sale/page" columns={columns} title="锁定中的预定单" fixedConditions={{ ship_status: { op: 'eq', values: ['locked'] } }} refreshKey={version} />
     </div>
